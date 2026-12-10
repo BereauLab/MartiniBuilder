@@ -2,14 +2,13 @@
   "name": "small-molecule-martini",
   "version": "0.0.1",
   "description": "Coarse-grain small molecules for the Martini3 force field",
-  "productName": "Coarse-graine Small Molecules",
+  "productName": "Coarse-grain Small Molecules",
   "author": "Luis Walter <walter@thphys.uni-heidelberg.de>",
   "type": "module",
   "private": true,
   "scripts": {
     "lint": "eslint -c ./eslint.config.js \"./src*/**/*.{js,cjs,mjs,vue}\"",
     "format": "prettier --write \"**/*.{js,vue,css,scss,html,md,json}\" --ignore-path .gitignore",
-    "test": "echo \"No test specified\" && exit 0",
     "dev": "quasar dev",
     "build": "quasar build",
     "postinstall": "quasar prepare"
