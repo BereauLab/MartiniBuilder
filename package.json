@@ -11,6 +11,7 @@
     "format": "prettier --write \"**/*.{js,vue,css,scss,html,md,json}\" --ignore-path .gitignore",
     "dev": "quasar dev",
     "build": "quasar build",
+    "preview": "vite preview --outDir dist/spa --port 8080",
     "postinstall": "quasar prepare"
   },
   "dependencies": {
