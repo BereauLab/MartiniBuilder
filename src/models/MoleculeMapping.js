@@ -184,7 +184,7 @@ export class MoleculeMapping {
     topo.virtualSites.forEach(({ site, constructors }) => {
       if (!this.beads[site]) return;
       this.virtualSites.push(site);
-      this.vsConnections[site] = constructors.filter(i => this.beads[i]);
+      this.vsConnections[site] = this._capConstructors(site, constructors.filter(i => this.beads[i]));
     });
   }
 
@@ -386,7 +386,7 @@ export class MoleculeMapping {
       .filter(nIdx => !this.virtualSites.includes(nIdx));
     this.bonds = this.bonds.filter(({ a, b }) => a !== beadIdx && b !== beadIdx);
     this.virtualSites.push(beadIdx);
-    this.vsConnections[beadIdx] = connections;
+    this.vsConnections[beadIdx] = this._capConstructors(beadIdx, connections);
     this.bondBeadCandidateIdx = null;
   }
 
@@ -401,6 +401,27 @@ export class MoleculeMapping {
         this.addBond(beadIdx, neighborIdx, true);
     });
     delete this.vsConnections[beadIdx];
+  }
+
+  _cogDist(i, j) {
+    const a = this.beads[i]?.cog, b = this.beads[j]?.cog;
+    if (!a || !b) return Infinity;
+    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  }
+
+  // Limit a virtual site to its 4 closest constructors
+  _capConstructors(vsIdx, connections) {
+    if (connections.length <= 4) return connections;
+    const sorted = [...connections].sort((p, q) => this._cogDist(vsIdx, p) - this._cogDist(vsIdx, q));
+    const kept = sorted.slice(0, 4);
+    sorted.slice(4).forEach(d => {
+      const nearest = kept.reduce(
+        (best, k) => (this._cogDist(d, k) < best.dist ? { dist: this._cogDist(d, k), k } : best),
+        { dist: Infinity, k: kept[0] }
+      );
+      this.addBond(d, nearest.k, true);
+    });
+    return kept;
   }
 
   // --- Auto-assign ---
@@ -514,6 +535,11 @@ export class MoleculeMapping {
     this.bonds = tentativeBonds.filter(({ a, b }) =>
       !this.virtualSites.includes(a) && !this.virtualSites.includes(b)
     );
+
+    // Cap each VS at 4 constructors before the diagonal pass.
+    this.virtualSites.forEach(vsIdx => {
+      this.vsConnections[vsIdx] = this._capConstructors(vsIdx, this.vsConnections[vsIdx] || []);
+    });
 
     // VS with exactly 4 constructors: make the four bounding bonds constraints
     // and add both diagonals (unbonded opposite pairs) as normal bonds.

@@ -106,6 +106,18 @@ export function parseItp(text) {
         else result.dihedrals.push(idx); // funct 2 (or unspecified) → improper
         break;
       }
+      case 'virtual_sites3':
+      case 'virtual_sites4': {
+        // site, then 3 (or 4) constructing atoms, then funct and params. Only the
+        // constructor indices are needed; construction params are recomputed on export.
+        const count = section === 'virtual_sites3' ? 3 : 4;
+        const site = parseInt(tokens[0], 10) - 1;
+        const constructors = tokens.slice(1, 1 + count)
+          .map(t => parseInt(t, 10) - 1)
+          .filter(n => !isNaN(n) && n >= 0);
+        if (site >= 0) result.virtualSites.push({ site, constructors });
+        break;
+      }
       case 'virtual_sitesn': {
         const site = parseInt(tokens[0], 10) - 1;
         // tokens[1] is the funct; the remainder are constructing atom indices.

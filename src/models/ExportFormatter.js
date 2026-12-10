@@ -8,6 +8,54 @@ function dist(a, b) {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
+// ── Vector helpers (operate on { x, y, z }) ─────────────────────────────────────
+
+const vSub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const vScale = (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
+const vDot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const vCross = (a, b) => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
+
+// Bead COG in nm (COGs are stored in Angstrom).
+const posNm = (mapping, idx) => {
+  const c = mapping.beads[idx].cog;
+  return { x: c.x / 10, y: c.y / 10, z: c.z / 10 };
+};
+
+// virtual_sites3 funct 4 (3out): r_s = r_i + a·r_ij + b·r_ik + c·(r_ij × r_ik).
+// Solve the 3x3 system for a, b, c so the site lands exactly on its COG; returns
+// null if the three constructors are collinear (no out-of-plane frame).
+function vsite3outParams(s, ri, rj, rk) {
+  const u = vSub(rj, ri), v = vSub(rk, ri), w = vCross(u, v), d = vSub(s, ri);
+  const uu = vDot(u, u), uv = vDot(u, v), vv = vDot(v, v), ww = vDot(w, w);
+  const det = uu * vv - uv * uv;
+  if (Math.abs(det) < 1e-9 || ww < 1e-12) return null;
+  const ud = vDot(u, d), vd = vDot(v, d);
+  return {
+    a: (ud * vv - vd * uv) / det,
+    b: (uu * vd - uv * ud) / det,
+    c: vDot(d, w) / ww,
+  };
+}
+
+// virtual_sites4 funct 2 (4fdn): r_ja = a·r_ik − r_ij, r_jb = b·r_il − r_ij,
+// r_m = r_ja × r_jb, r_s = r_i + c·r_m/|r_m|. Since r_m ⟂ r_ja, r_jb, aligning it
+// with d = r_s − r_i requires d ⟂ r_ja and d ⟂ r_jb, giving a, b directly; c is the
+// signed projection of d onto r_m. Returns null in degenerate configurations.
+function vsite4fdnParams(s, ri, rj, rk, rl) {
+  const q = vSub(rj, ri), p = vSub(rk, ri), t = vSub(rl, ri), d = vSub(s, ri);
+  const dp = vDot(d, p), dt = vDot(d, t), dq = vDot(d, q);
+  if (Math.abs(dp) < 1e-9 || Math.abs(dt) < 1e-9) return null;
+  const a = dq / dp, b = dq / dt;
+  const rm = vCross(vSub(vScale(p, a), q), vSub(vScale(t, b), q));
+  const lm = Math.sqrt(vDot(rm, rm));
+  if (lm < 1e-9) return null;
+  return { a, b, c: vDot(d, rm) / lm };
+}
+
 function angleDeg(cogA, cogB, cogC) {
   const ax = cogA.x - cogB.x, ay = cogA.y - cogB.y, az = cogA.z - cogB.z;
   const cx = cogC.x - cogB.x, cy = cogC.y - cogB.y, cz = cogC.z - cogB.z;
@@ -104,7 +152,7 @@ function computeBondPathExclusions(mapping) {
     if (!mapping.beads[src]?.cog) continue;
     const distMap = new Map([[src, 0]]);
     const settled = new Set();
-    for (;;) {
+    for (; ;) {
       let u = -1, best = Infinity;
       distMap.forEach((d, node) => { if (!settled.has(node) && d < best) { best = d; u = node; } });
       if (u === -1) break;
@@ -265,15 +313,49 @@ export function generateItp(mapping) {
     lines.push('');
   }
 
-  // [virtual_sitesn]
+  // [virtual_sites3/4]
   if (mapping.virtualSites.length > 0) {
-    lines.push('[virtual_sitesn]');
-    lines.push('; site funct  constructing atom indices');
+    const pad = i => String(i + 1).padStart(3);
+    const fmt = x => x.toFixed(6).padStart(10);
+    const vs3 = [], vs4 = [], vsn = [];
     mapping.virtualSites.forEach(vsIdx => {
-      const constructors = (mapping.vsConnections[vsIdx] || []).map(i => i + 1).join(' ');
-      lines.push(`  ${String(vsIdx + 1).padStart(3)}     1     ${constructors}`);
+      const cs = mapping.vsConnections[vsIdx] || [];
+      const s = mapping.beads[vsIdx]?.cog ? posNm(mapping, vsIdx) : null;
+      let params = null;
+      if (s && cs.length === 3) {
+        params = vsite3outParams(s, posNm(mapping, cs[0]), posNm(mapping, cs[1]), posNm(mapping, cs[2]));
+        if (params) { vs3.push({ vsIdx, cs, params }); return; }
+      } else if (s && cs.length === 4) {
+        params = vsite4fdnParams(s, posNm(mapping, cs[0]), posNm(mapping, cs[1]), posNm(mapping, cs[2]), posNm(mapping, cs[3]));
+        if (params) { vs4.push({ vsIdx, cs, params }); return; }
+      }
+      vsn.push({ vsIdx, cs });
     });
-    lines.push('');
+
+    if (vs3.length > 0) {
+      lines.push('[virtual_sites3]');
+      lines.push('; site  ai  aj  ak  funct  a  b  c');
+      vs3.forEach(({ vsIdx, cs, params }) => {
+        lines.push(`  ${pad(vsIdx)}  ${cs.map(pad).join('  ')}    4  ${fmt(params.a)}  ${fmt(params.b)}  ${fmt(params.c)}`);
+      });
+      lines.push('');
+    }
+    if (vs4.length > 0) {
+      lines.push('[virtual_sites4]');
+      lines.push('; site  ai  aj  ak  al  funct  a  b  c');
+      vs4.forEach(({ vsIdx, cs, params }) => {
+        lines.push(`  ${pad(vsIdx)}  ${cs.map(pad).join('  ')}    2  ${fmt(params.a)}  ${fmt(params.b)}  ${fmt(params.c)}`);
+      });
+      lines.push('');
+    }
+    if (vsn.length > 0) {
+      lines.push('[virtual_sitesn]');
+      lines.push('; site funct  constructing atom indices');
+      vsn.forEach(({ vsIdx, cs }) => {
+        lines.push(`  ${pad(vsIdx)}     1     ${cs.map(i => i + 1).join(' ')}`);
+      });
+      lines.push('');
+    }
   }
 
   // [exclusions]
