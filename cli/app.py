@@ -1,15 +1,17 @@
-#!/usr/bin/env python3
 """
-Martini Mapper desktop CLI.
+Martini Builder desktop CLI.
 
 Usage:
-    python app.py [--input molecule.sdf] [--mapping rules.json]
+    python app.py (--input molecule.sdf | --smiles SMILES) [--mapping rules.json]
                   [--input-ndx mapping.ndx] [--input-itp mapping.itp]
                   [--output-gro ligand.gro] [--output-itp ligand.itp]
                   [--output-ndx mapping.ndx] [--output-json bead-mapping.json]
+                  [--output-sdf ligand.sdf]
 
-Supplying --input-ndx restores the atom-to-bead mapping; additionally supplying
---input-itp restores bead types, bonds, angles, dihedrals and virtual sites.
+The molecule is given either as an SDF file (--input) or as a SMILES (--smiles),
+from which the app generates a 3D conformer. Supplying --input-ndx restores the
+atom-to-bead mapping; additionally supplying --input-itp restores bead types,
+bonds, angles, dihedrals and virtual sites. --input-ndx requires --input, and
 --input-itp requires --input-ndx.
 
 Requires the app to be built first:
@@ -23,6 +25,7 @@ import socket
 import sys
 import threading
 import urllib.parse
+
 import webview
 
 DIST_DIR = os.path.normpath(
@@ -59,12 +62,14 @@ class Api:
     def __init__(
         self,
         sdf_path: str | None,
+        smiles: str | None,
         mapping_path: str | None,
         ndx_path: str | None,
         itp_path: str | None,
         outputs: dict[str, str],
     ):
         self._sdf_path = os.path.abspath(sdf_path) if sdf_path else None
+        self._smiles = smiles
         self._mapping_path = os.path.abspath(mapping_path) if mapping_path else None
         self._ndx_path = os.path.abspath(ndx_path) if ndx_path else None
         self._itp_path = os.path.abspath(itp_path) if itp_path else None
@@ -79,6 +84,9 @@ class Api:
 
     def get_initial_sdf(self):
         return self._read(self._sdf_path)
+
+    def get_initial_smiles(self):
+        return self._smiles
 
     def get_initial_mapping(self):
         return self._read(self._mapping_path)
@@ -103,10 +111,20 @@ class Api:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Martini Mapper — interactive CG bead-mapping tool"
+        description="Martini Builder — interactive CG bead-mapping tool"
     )
-    parser.add_argument(
-        "--input", "-i", metavar="SDF", help="SDF file to load on startup"
+    molecule = parser.add_mutually_exclusive_group(required=True)
+    molecule.add_argument(
+        "--input",
+        "-i",
+        metavar="SDF",
+        help="SDF file with 3D coordinates of the molecule",
+    )
+    molecule.add_argument(
+        "--smiles",
+        "-s",
+        metavar="SMILES",
+        help="SMILES of the molecule, from which a 3D conformer is generated",
     )
     parser.add_argument(
         "--mapping",
@@ -151,6 +169,12 @@ def main():
         default="bead-mapping.json",
         help="Output mapping .json file (default: bead-mapping.json)",
     )
+    parser.add_argument(
+        "--output-sdf",
+        metavar="FILE",
+        default="ligand.sdf",
+        help="Output .sdf file of the conformer generated with --smiles (default: ligand.sdf)",
+    )
     args = parser.parse_args()
 
     if not os.path.isdir(DIST_DIR):
@@ -158,24 +182,38 @@ def main():
         print('Run "quasar build" first.')
         sys.exit(1)
 
+    # The .ndx/.itp atom numbers refer to a saved SDF, not to a regenerated conformer.
+    if args.input_ndx and not args.input:
+        parser.error("--input-ndx requires --input")
     if args.input_itp and not args.input_ndx:
         parser.error("--input-itp requires --input-ndx")
+    for option, path in [
+        ("--input", args.input),
+        ("--mapping", args.mapping),
+        ("--input-ndx", args.input_ndx),
+        ("--input-itp", args.input_itp),
+    ]:
+        if path and not os.path.isfile(path):
+            parser.error(f"{option}: file not found: {path}")
 
     outputs = {
         "gro": args.output_gro,
         "itp": args.output_itp,
         "ndx": args.output_ndx,
         "json": args.output_json,
+        "sdf": args.output_sdf,
     }
 
     port = _free_port()
     server = http.server.HTTPServer(("127.0.0.1", port), SpaHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    api = Api(args.input, args.mapping, args.input_ndx, args.input_itp, outputs)
+    api = Api(
+        args.input, args.smiles, args.mapping, args.input_ndx, args.input_itp, outputs
+    )
     webview.create_window(
         "Martini Mapper",
-        url=f"http://127.0.0.1:{port}",
+        url=f"http://127.0.0.1:{port}/?cli",  # ?cli: the app hides its loading dialog
         js_api=api,
         width=1400,
         height=900,

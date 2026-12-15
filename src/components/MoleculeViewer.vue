@@ -1,13 +1,13 @@
 <template>
   <div class="col" style="position: relative; height: 100%;">
     <div ref="viewerDiv" style="width: 100%; height: 100%;"></div>
-    <FileLoaderOverlay v-if="!moleculeLoaded" @loadFiles="mapping.loadFiles($event.sdfData, $event.ndxText, $event.itpText)" />
+    <!-- Loading dialog or status, shown until a molecule is displayed -->
+    <slot v-if="!moleculeLoaded" />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, watch } from 'vue'
-import FileLoaderOverlay from './FileLoaderOverlay.vue'
 
 const props = defineProps({
   mapping: {

@@ -5,6 +5,7 @@ import { parseSdf, parseNdx, parseItp } from './FileParser.js';
 export class MoleculeMapping {
   constructor() {
     this.sdfData = null;
+    this.sdfOrigin = null;       // 'smiles' or 'hydrogens' if the SDF was generated or completed here
     this.beads = [];
     this.activeBeadIndex = null;
     this.availableColors = this._generateBeadColors(32);
@@ -77,17 +78,11 @@ export class MoleculeMapping {
     });
   }
 
-  loadSdf(data) {
-    // Plain SDF-only load: discard any pending mapping/topology files.
-    this.pendingNdx = null;
-    this.pendingItp = null;
-    this._loadSdfInternal(data);
-  }
-
   // Load an SDF with an optional atom-to-bead mapping (.ndx) and CG topology
   // (.itp). The ndx populates beads; the itp adds types, bonds, angles,
   // dihedrals and virtual sites.
-  loadFiles(sdfData, ndxText = null, itpText = null) {
+  loadFiles({ sdfData, ndxText = null, itpText = null, sdfOrigin = null }) {
+    this.sdfOrigin = sdfOrigin;
     this.pendingNdx = ndxText || null;
     this.pendingItp = itpText || null;
     this._loadSdfInternal(sdfData);

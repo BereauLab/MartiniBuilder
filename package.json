@@ -2,7 +2,7 @@
   "name": "small-molecule-martini",
   "version": "0.0.1",
   "description": "Coarse-grain small molecules for the Martini3 force field",
-  "productName": "Coarse-grain Small Molecules",
+  "productName": "Martini Builder",
   "author": "Luis Walter <walter@thphys.uni-heidelberg.de>",
   "type": "module",
   "private": true,
@@ -17,6 +17,7 @@
   "dependencies": {
     "@quasar/extras": "^1.16.4",
     "@rdkit/rdkit": "^2025.3.4-1.0.0",
+    "openchemlib": "^9.26.0",
     "quasar": "^2.16.0",
     "vue": "^3.5.22",
     "vue-router": "^5.0.3"

@@ -8,6 +8,17 @@
 
       <q-list bordered separator dense class="rounded-borders">
 
+        <q-item v-if="mapping.sdfOrigin" dense class="q-py-sm">
+          <q-item-section>
+            <div class="text-caption text-weight-medium">Atomistic structure</div>
+            <div class="text-caption text-grey-6">.sdf — {{ SDF_ORIGINS[mapping.sdfOrigin] }}, needed to reload this mapping</div>
+          </q-item-section>
+          <q-item-section side>
+            <q-btn dense outline size="sm" color="primary" label="Download .sdf"
+                   @click="download('sdf')" />
+          </q-item-section>
+        </q-item>
+
         <q-item dense class="q-py-sm">
           <q-item-section>
             <div class="text-caption text-weight-medium">Atom–bead mapping</div>
@@ -23,7 +34,7 @@
         <q-item dense class="q-py-sm">
           <q-item-section>
             <div class="text-caption text-weight-medium">CG structure</div>
-            <div class="text-caption text-grey-6">.gro — bead positions (COG, in nm)</div>
+            <div class="text-caption text-grey-6">.gro — bead positions</div>
           </q-item-section>
           <q-item-section side>
             <q-btn dense outline size="sm" color="primary" label="Download .gro"
@@ -78,7 +89,13 @@ const props = defineProps({
   }
 })
 
+const SDF_ORIGINS = {
+  smiles: 'conformer generated from the SMILES',
+  hydrogens: 'input with added hydrogens',
+}
+
 const FILES = {
+  sdf:  { name: 'ligand.sdf',       generate: () => props.mapping.sdfData },
   ndx:  { name: 'mapping.ndx',      generate: () => generateNdx(props.mapping) },
   gro:  { name: 'ligand.gro',       generate: () => generateGro(props.mapping) },
   itp:  { name: 'ligand.itp',       generate: () => generateItp(props.mapping) },
