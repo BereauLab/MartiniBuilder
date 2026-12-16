@@ -8,15 +8,16 @@
       </div>
       <FileLoaderOverlay v-else @load="mapping.loadFiles($event)" />
     </MoleculeViewer>
-    <BeadSidebar :mapping="mapping" />
+    <!-- Hidden while the loading dialog is shown -->
+    <BeadSidebar v-if="mapping.sdfData" :mapping="mapping" />
   </q-page>
 </template>
 
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
-import MoleculeViewer from 'components/MoleculeViewer.vue'
-import BeadSidebar from 'components/BeadSidebar.vue'
-import FileLoaderOverlay from 'components/FileLoaderOverlay.vue'
+import MoleculeViewer from '@/components/MoleculeViewer.vue'
+import BeadSidebar from '@/components/BeadSidebar.vue'
+import FileLoaderOverlay from '@/components/FileLoaderOverlay.vue'
 import { MoleculeMapping } from '../models/MoleculeMapping.js'
 import { loadRDKit } from '../models/RDKit.js'
 import { smilesToSdf } from '../models/SmilesConformer.js'

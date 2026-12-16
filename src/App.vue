@@ -2,7 +2,10 @@
   <q-layout view="hHh lpR fFf">
     <q-header elevated>
       <q-toolbar>
-        <q-toolbar-title> MartiniBuilder </q-toolbar-title>
+        <!-- White tile: the teal beads would vanish on the teal header -->
+        <img src="icons/favicon-128x128.png" alt="" width="36" height="36"
+             class="bg-white rounded-borders q-pa-xs" />
+        <q-toolbar-title> Martini Builder </q-toolbar-title>
         <q-btn v-if="page?.canReset" flat no-caps icon="restart_alt" label="Reset"
                @click="confirmReset = true" />
       </q-toolbar>
@@ -21,8 +24,8 @@
           is lost.
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" v-close-popup />
-          <q-btn flat label="Reset" color="negative" @click="reload" />
+          <q-btn flat label="Cancel" color="primary" v-close-popup />
+          <q-btn unelevated label="Reset" color="primary" @click="reload" />
         </q-card-actions>
       </q-card>
     </q-dialog>

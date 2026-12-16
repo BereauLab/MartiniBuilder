@@ -32,7 +32,7 @@ SMILES. All processing happens locally in the browser; exported files are downlo
 
 The CLI opens Martini Mapper in its own window with the given molecule and saves exports
 directly to the given paths.
-Requires Python ≥ 3.10 and Node.js ≥ 22.12.
+Requires Python ≥ 3.10 and Node.js ≥ 22.22.
 
 ```bash
 git clone https://github.com/BereauLab/MartiniBuilder.git
@@ -63,7 +63,7 @@ directory. Run `python cli/app.py --help` for details.
 
 ### 3. Local web app with npm
 
-Requires Node.js ≥ 22.12.
+Requires Node.js ≥ 22.22.
 
 ```bash
 git clone https://github.com/BereauLab/MartiniBuilder.git

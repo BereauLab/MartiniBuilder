@@ -16,7 +16,6 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node, // config files
-        process: 'readonly', // process.env.*
       },
     },
 

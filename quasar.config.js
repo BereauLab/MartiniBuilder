@@ -1,9 +1,15 @@
-import { defineConfig } from '#q-app/wrappers'
+import { defineConfig } from '#q-app'
 
-// https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
+// https://quasar.dev/quasar-cli-vite/quasar-config-file
 export default defineConfig(() => {
   return {
     extras: ['roboto-font', 'material-icons', 'material-symbols-outlined'],
+
+    framework: {
+      config: {
+        brand: { primary: '#00796B' },
+      },
+    },
 
     build: {
       target: {
@@ -28,6 +34,7 @@ export default defineConfig(() => {
     },
 
     devServer: {
+      host: '127.0.0.1',
       open: true,
     },
   }

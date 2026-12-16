@@ -9,7 +9,7 @@
       <!-- From SMILES -->
       <div class="col">
         <div class="text-subtitle2">From a SMILES</div>
-        <div class="text-caption text-grey-7 q-mb-sm">
+        <div class="text-caption text-grey-7 q-mb-xs">
           Generates a 3D conformer with hydrogens in the browser (OpenChemLib, minimised with
           MMFF94). The generated SDF can be downloaded in the Export section.
         </div>
@@ -18,9 +18,9 @@
                  :disable="!!sdfFile" :error="!!smilesError" :error-message="smilesError"
                  @update:model-value="smilesError = ''" @keyup.enter="load" />
 
-        <div class="text-caption text-grey-7">
-          This conformer is not necessarily a reasonable one. Uploading an SDF of an optimised
-          structure is better.
+        <div class="text-caption text-grey-7 q-mt-xs">
+          The generated conformer is not necessarily a reasonable one. Uploading an SDF of an
+          optimised structure is better.
         </div>
       </div>
 
@@ -37,8 +37,8 @@
         <div class="text-caption text-grey-7 q-mb-xs">
           Required: structure with 3D coordinates. On its own, it starts a new mapping.
         </div>
-        <q-file v-model="sdfFile" label="Select .sdf file" outlined dense clearable accept=".sdf"
-                class="q-mb-sm" :disable="!!smilesInput" :loading="checkingSdf"
+        <q-file v-model="sdfFile" label="Select .sdf file" outlined dense clearable hide-bottom-space
+                accept=".sdf" class="q-mb-sm" :disable="!!smilesInput" :loading="checkingSdf"
                 :error="!!sdfError" :error-message="sdfError">
           <template v-slot:prepend><q-icon name="upload_file" /></template>
         </q-file>
